@@ -7,6 +7,12 @@
 #   libboost-all-dev 1.83.0.2+b2, libopenvdb-dev 10.0.1-2.3+b1, libocct-*-dev 7.8.1+dfsg1-3,
 #   libbgcode-dev 0.0~git20250220.5041c09-1, libnanosvg-dev 0.0~git20241219.ea6a6ac-1,
 #   gcc 14.2.0, cmake 3.31.6, ninja-build.
+#
+# NOTE: on some Debian 13 installations `apt-get install libnanosvg-dev` fails
+# with "impossible de choisir une version candidate" even though apt-cache
+# lists a candidate. Workaround:
+#   curl -LO http://deb.debian.org/debian/pool/main/n/nanosvg/libnanosvg-dev_0.0~git20241219.ea6a6ac-1_amd64.deb
+#   sudo dpkg -i libnanosvg-dev_0.0~git20241219.ea6a6ac-1_amd64.deb
 
 build-essential
 cmake

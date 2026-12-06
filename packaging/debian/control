@@ -1,0 +1,18 @@
+Package: flsunslicer
+Version: @VERSION@
+Section: misc
+Priority: optional
+Architecture: @ARCH@
+Maintainer: @MAINTAINER@
+Installed-Size: @INSTALLED_SIZE@
+Depends: @DEPENDS@
+Recommends: libwebkit2gtk-4.1-0
+Homepage: @HOMEPAGE@
+Description: 3D printing slicer for FLSUN printers (unofficial Debian build)
+ FlsunSlicer is an open source slicing software for FDM printers, based on
+ PrusaSlicer and shipped by FLSUN with project based workflow, algorithms and
+ parameters suitable for FLSUN printers.
+ .
+ This is an unofficial community build of FlsunSlicer @VERSION@ for Debian,
+ built from the upstream sources and licensed under AGPL-3.0. It is not
+ affiliated with, endorsed by or supported by FLSUN.

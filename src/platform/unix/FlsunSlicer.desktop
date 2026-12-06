@@ -1,0 +1,13 @@
+[Desktop Entry]
+Name=FlsunSlicer
+GenericName=3D Printing Software
+Comment=Slice 3D models for FLSUN printers
+Icon=FlsunSlicer
+Exec=FlsunSlicer %F
+Terminal=false
+Type=Application
+MimeType=model/stl;application/vnd.ms-3mfdocument;application/prs.wavefront-obj;application/x-amf;application/x-3mf;model/3mf;model/obj;model/amf;
+Categories=Graphics;3DGraphics;Engineering;
+Keywords=3D;Printing;Slicer;slice;printer;convert;gcode;stl;obj;amf;3mf;FLSUN;
+StartupNotify=false
+StartupWMClass=FlsunSlicer

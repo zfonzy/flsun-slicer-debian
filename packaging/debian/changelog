@@ -1,0 +1,13 @@
+flsunslicer (2.0.6-1) unstable; urgency=medium
+
+  * Unofficial Debian build of FlsunSlicer 2.0.6, based on PrusaSlicer.
+  * Build against the Debian 13 (trixie) system libraries: CGAL 6.0.1,
+    wxWidgets 3.2.8, TBB 2022.1, Boost 1.83, OpenVDB 10, OpenCASCADE 7.8,
+    libbgcode, NanoSVG.
+  * Port the CGAL usage to CGAL 6.0 (property_map returns std::optional).
+  * Fix OpenCASCADE 7.8 toolkit names and drop the pinned version.
+  * Fix FHS install rules (desktop entries, icons) and link against GLU.
+  * Restore resources/data/userconfig.ini, shipped corrupted upstream,
+    which aborted the GUI at first start.
+
+ -- zfonzy <174057958+zfonzy@users.noreply.github.com>  Sun, 06 Dec 2026 18:40:00 +0100

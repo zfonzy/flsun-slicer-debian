@@ -1,0 +1,47 @@
+.TH FLSUNSLICER 1 "2026-12-06" "FlsunSlicer 2.0.6" "User Commands"
+.SH NAME
+FlsunSlicer \- slice 3D models into G-code for FLSUN 3D printers
+.SH SYNOPSIS
+.B FlsunSlicer
+[\fIOPTIONS\fR] [\fIFILE\fR ...]
+.SH DESCRIPTION
+.B FlsunSlicer
+is an open source slicing application for FDM printers, based on PrusaSlicer
+and shipped by FLSUN with printer profiles and slicing parameters for FLSUN
+printers. It supports STL, 3MF, OBJ and STEP input files and can export G-code,
+STL, OBJ, AMF and 3MF.
+.PP
+Run without arguments to start the graphical interface.
+.SH OPTIONS
+.TP
+.B \-\-help
+Show the list of command line actions and options.
+.TP
+.B \-\-export\-gcode, \-g
+Slice the given models and export the toolpaths as G-code.
+.TP
+.B \-\-gcodeviewer
+Visualize an already sliced G-code file.
+.TP
+.B \-\-info
+Print information about the given model.
+.TP
+.B \-\-output \fIDIR\fR
+Output directory or file for the exported data.
+.SH FILES
+.I ~/.config/FlsunSlicer/FlsunSlicer.ini
+.RS
+Per-user application configuration.
+.RE
+.br
+.I /usr/share/FlsunSlicer/
+.RS
+Vendor profiles, icons and resources.
+.RE
+.SH SEE ALSO
+.BR prusa-slicer (1),
+https://github.com/zfonzy/flsun-slicer-debian
+.SH AUTHOR
+This manual page was written for the unofficial Debian package of
+FlsunSlicer. FlsunSlicer itself is developed by FLSUN and is licensed under
+the AGPL-3.0.

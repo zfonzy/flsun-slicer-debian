@@ -30,6 +30,7 @@
 #include "I18N.hpp"
 #include "MainFrame.hpp"
 #include "libslic3r/AppConfig.hpp"
+#include "libslic3r/Utils.hpp"
 #include "NotificationManager.hpp"
 #include "ExtraRenderers.hpp"
 #include "format.hpp"
@@ -125,8 +126,7 @@ PrintHostSendDialog::PrintHostSendDialog(const fs::path &path, PrintHostPostUplo
         }
     });
     txt_filename->SetFocus();
-    const std::string path1    = wxStandardPaths::Get().GetUserDataDir().ToUTF8().data();
-    //const std::string path1    = resources_dir() + "/data/";
+    const std::string path1    = Slic3r::data_dir();
     ConfigIni *       m_config = new ConfigIni(path1 + "/ipconfig.ini");
     m_config->GetNodeValue("printerIP", m_name_and_ip_map);
     combo_printer->SetEditable(false); // 设置为不可编辑

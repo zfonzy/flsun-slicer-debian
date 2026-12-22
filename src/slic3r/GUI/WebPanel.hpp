@@ -55,15 +55,21 @@ public:
     bool isVilid() { return m_vilid; }
     bool is_connect_false = false;
     void OnWebViewError(wxWebViewEvent &event);
+    void OnWebViewLoaded(wxWebViewEvent &event);
+    void OnRetryTimer(wxTimerEvent &event);
     //void OnWebViewNavigated(wxWebViewEvent &event); 
 
 protected:
     void OnLoadError(const wxString &url) { wxLogError("无法打开URL: %s", url); }
+    void scheduleRetry();
 
 protected:
     wxString   m_url;
-    wxWebView *m_web_view;
+    wxWebView *m_web_view { nullptr };
     bool       m_vilid;
+    wxTimer    m_retry_timer;
+    int        m_load_retries { 0 };
+    bool       m_nav_failed { false };
 };
 
 /*

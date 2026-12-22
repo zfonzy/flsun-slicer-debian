@@ -184,6 +184,28 @@ démarrage). Détail complet dans la section anglaise ci-dessus et dans `patches
 Aucune modification n'a été faite sur la chaîne de tranchage : les mêmes
 sources produisent le même G-code que la version Windows amont.
 
+### Connexion à l'imprimante, 22 décembre 2026
+
+Le panneau Appareil charge l'interface web de l'imprimante. Au démarrage,
+`WebPanel.cpp` lançait cette page trop tôt. WebKit affichait alors
+`Could not connect to 192.168.1.19: No route to host`, et cette page d'erreur
+restait affichée même quand l'imprimante répondait. Le gestionnaire d'erreur
+était commenté, et `reLoad()` n'était jamais appelé.
+
+Corrections :
+
+- La page est chargée après la création du panneau, plus dans le constructeur.
+- `OnWebViewError`, `OnWebViewLoaded` et `OnRetryTimer` sont branchés.
+- Si l'imprimante ne répond pas, le panneau réessaie toutes les 5 minutes
+  (`kRetryDelayMs = 5 * 60 * 1000`), sans abandonner après quelques essais.
+- Un clic sur l'imprimante recharge la page si le dernier chargement a échoué.
+- `WebPanel.cpp` et `PrintHostDialogs.cpp` lisent `ipconfig.ini` via
+  `Slic3r::data_dir()`, c'est-à-dire le dossier XDG
+  `~/.config/FlsunSlicer/ipconfig.ini`. L'ancien chemin
+  `wxStandardPaths::GetUserDataDir()` pointait vers `~/.FlsunSlicer`, où
+  l'adresse `FLSUN T1 Max=192.168.1.19` était encore enregistrée. Sans le
+  fichier dans le dossier XDG, la liste Appareil restait vide.
+
 ### Limites connues
 
 amd64 uniquement dans la release publiée, Wayland via XWayland, découverte

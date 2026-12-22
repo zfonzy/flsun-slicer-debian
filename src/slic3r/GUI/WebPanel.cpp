@@ -9,17 +9,31 @@ namespace Slic3r {
 namespace GUI {
 
 #define WEBITEMBUTTONSTART 1100
-WebPanel::WebPanel(wxWindow *parent, wxWindowID winid, const wxString &url) : wxPanel(parent, winid), m_url(url), m_vilid(false)
+namespace {
+// When the printer web panel fails to load, wait before trying again
+// instead of giving up on the WebKit error page.
+constexpr int kRetryDelayMs = 5 * 60 * 1000;
+}
+
+WebPanel::WebPanel(wxWindow *parent, wxWindowID winid, const wxString &url)
+    : wxPanel(parent, winid), m_url(url), m_vilid(false), m_retry_timer(this)
 {
     auto sizer = new wxBoxSizer(wxVERTICAL);
     SetSizer(sizer);
-    m_web_view = wxWebView::New(this, winid, url);
-    //m_web_view->Bind(wxEVT_WEBVIEW_ERROR, &WebPanel::OnWebViewError, this);
+    // Create the view without navigating yet. Loading in the constructor raced
+    // the WebKit network process at startup and left its error page on screen.
+    m_web_view = wxWebView::New(this, winid);
     if (m_web_view) {
-        m_web_view->LoadURL(url);
+        m_web_view->Bind(wxEVT_WEBVIEW_ERROR, &WebPanel::OnWebViewError, this);
+        m_web_view->Bind(wxEVT_WEBVIEW_LOADED, &WebPanel::OnWebViewLoaded, this);
+        Bind(wxEVT_TIMER, &WebPanel::OnRetryTimer, this, m_retry_timer.GetId());
         sizer->Add(m_web_view, 1, wxEXPAND);
         is_connect_false = false;
         m_vilid = true;
+        CallAfter([this]() {
+            if (m_web_view)
+                m_web_view->LoadURL(m_url);
+        });
     } else {
         m_vilid = false;
     }
@@ -27,18 +41,64 @@ WebPanel::WebPanel(wxWindow *parent, wxWindowID winid, const wxString &url) : wx
 
 WebPanel::~WebPanel() 
 {
+    m_retry_timer.Stop();
     //m_web_view->ClearHistory();
 }
 
-void WebPanel::loadURL(const wxString &url) { m_web_view->LoadURL(url); }
-
-void WebPanel::reLoad() { m_web_view->Reload(); }
-
-void WebPanel::OnWebViewError(wxWebViewEvent &event) 
+void WebPanel::loadURL(const wxString &url)
 {
-    wxString errorMessage = event.GetString();
-    is_connect_false      = true;
-    //wxMessageBox("Error loading page:\n" + errorMessage, "Error", wxOK | wxICON_ERROR);
+    m_url = url;
+    m_load_retries = 0;
+    m_nav_failed = false;
+    is_connect_false = false;
+    if (m_web_view)
+        m_web_view->LoadURL(m_url);
+}
+
+void WebPanel::reLoad()
+{
+    m_load_retries = 0;
+    m_nav_failed = false;
+    if (m_web_view)
+        m_web_view->LoadURL(m_url);
+}
+
+void WebPanel::scheduleRetry()
+{
+    if (!m_retry_timer.IsRunning())
+        m_retry_timer.StartOnce(kRetryDelayMs);
+}
+
+void WebPanel::OnWebViewError(wxWebViewEvent &event)
+{
+    // A failed navigation used to stay on the WebKit error page forever,
+    // even after the printer became reachable again.
+    m_nav_failed = true;
+    is_connect_false = true;
+    scheduleRetry();
+    event.Skip();
+}
+
+void WebPanel::OnWebViewLoaded(wxWebViewEvent &event)
+{
+    // WebKit can emit LOADED for its own error document. Only a load that
+    // was not preceded by an error counts as a successful connection.
+    if (!m_nav_failed) {
+        is_connect_false = false;
+        m_load_retries = 0;
+        m_retry_timer.Stop();
+    }
+    m_nav_failed = false;
+    event.Skip();
+}
+
+void WebPanel::OnRetryTimer(wxTimerEvent &event)
+{
+    if (!is_connect_false || !m_web_view)
+        return;
+    ++m_load_retries;
+    m_nav_failed = false;
+    m_web_view->LoadURL(m_url);
 }
 
 //void WebPanel::OnWebViewNavigating(wxWebViewEvent &event) 
@@ -100,7 +160,7 @@ WebPage::WebPage(wxWindow *parent, wxWindowID winid) : wxPanel(parent, winid), m
     CreateRefenshPage();
     mainSizer->Add(m_webManager, 1, wxEXPAND);
     
-    const std::string path = wxStandardPaths::Get().GetUserDataDir().ToUTF8().data();
+    const std::string path = Slic3r::data_dir();
     m_config = new ConfigIni(path + "/ipconfig.ini");
     m_config->GetNodeValue("printerIP", m_name_and_ip);
     if (!m_name_and_ip.empty()) 
@@ -250,6 +310,12 @@ bool WebPage::addWebPanel(const wxString &url, wxString username)
             auto webPanel = iter->second;
             int  index    = m_webManager->FindPage(webPanel);
             m_webManager->SetSelection(index);
+            // The first navigation can fail before the printer answers.
+            // Selecting the printer again must replace that stale error page.
+            if (auto *panel = dynamic_cast<WebPanel *>(webPanel)) {
+                if (panel->is_connect_false)
+                    panel->reLoad();
+            }
         } else {
             wxMessageBox(_("find web page failed"), _("warring"));
         }

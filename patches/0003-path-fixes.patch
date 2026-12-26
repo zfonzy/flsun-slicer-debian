@@ -1,0 +1,236 @@
+diff --git a/README.md b/README.md
+index c2c83c2..853bdb9 100644
+--- a/README.md
++++ b/README.md
+@@ -10,14 +10,14 @@ system libraries shipped by Debian 13.
+ | | |
+ |---|---|
+ | Upstream version | FlsunSlicer 2.0.6 (tag `2.0.6`) |
+-| Package version | `2.0.6-1` |
++| Package version | `2.0.6-2` |
+ | Target | Debian 13 "trixie", amd64 |
+ | License | AGPL-3.0 (see `LICENSE`) |
+ 
+ ## Installation
+ 
+ ```bash
+-sudo apt install ./flsunslicer_2.0.6-1_amd64.deb
++sudo apt install ./flsunslicer_2.0.6-2_amd64.deb
+ ```
+ 
+ Then launch **FlsunSlicer** from the application menu, or run `FlsunSlicer`.
+@@ -60,7 +60,7 @@ SKIP_BUILD=1 ./build-debian.sh        # re-package an existing build tree
+ JOBS=8 ./build-debian.sh              # limit parallelism
+ ```
+ 
+-Output: `dist/flsunslicer_2.0.6-1_amd64.deb` plus its `.sha256`.
++Output: `dist/flsunslicer_2.0.6-2_amd64.deb` plus its `.sha256`.
+ 
+ The script configures CMake with `-DSLIC3R_FHS=ON -DSLIC3R_GTK=3
+ -DSLIC3R_STATIC=OFF -DSLIC3R_ENABLE_FORMAT_STEP=ON`, installs into a staging
+@@ -98,6 +98,14 @@ so the following changes were needed (see `patches/`):
+    valid INI file (empty language → system language is used).
+ 9. **Version** — `version.inc` set to 2.0.6 (upstream leaves 1.1.2 in the
+    repository; their build scripts rewrite it).
++10. **Path consistency (2.0.6-2)** — `WebPanel::installWebViewWidget()` built
++    its installer path with a Windows separator and no separator on Linux
++    (`resources_dir() + "\\MicrosoftEdgeWebview2Setup.exe"`). It is now
++    Windows-only and composed with `boost::filesystem`; the Windows-only
++    `resources/MicrosoftEdgeWebview2Setup.exe` (1.6 MB) is no longer shipped.
++    `OCCTWrapper.so` moved from `/usr/bin` to
++    `/usr/lib/<multiarch>/FlsunSlicer` (`SLIC3R_OCCT_WRAPPER_DIR`), so no
++    shared object is installed in `PATH` any more.
+ 
+ No behaviour change was made to slicing: the same sources produce the same
+ G-code as the upstream Windows build.
+@@ -111,9 +119,10 @@ G-code as the upstream Windows build.
+ | `FlsunSlicer --help` | OK, reports 2.0.6 |
+ | GUI start (Xvfb) | OK, reaches the configuration wizard, no exception |
+ | Headless slice (`--export-gcode` on a 20×20×10 mm cube) | OK, valid G-code |
+-| `sudo apt install ./flsunslicer_2.0.6-1_amd64.deb` | OK |
++| `sudo apt install ./flsunslicer_2.0.6-2_amd64.deb` | OK |
+ | `sudo apt purge flsunslicer` | OK, no leftovers |
+-| `lintian` | 0 error, 4 warnings |
++| STEP import (`--export-stl` on a bogus .step) | OK, OpenCASCADE error proves `OCCTWrapper.so` loads from `/usr/lib/<multiarch>/FlsunSlicer` |
++| `lintian` | 0 error, 2 warnings |
+ 
+ ## Known limitations
+ 
+@@ -127,9 +136,8 @@ G-code as the upstream Windows build.
+   always be added by IP.
+ - **Webview** (`wxWebView`) is used by the FLSUN account/update panel and needs
+   `libwebkit2gtk-4.1-0` (a `Recommends`, not a hard dependency).
+-- Lintian warnings left: `OCCTWrapper.so` lives in `/usr/bin` (upstream loads it
+-  from the executable directory), a font duplicate with `fonts-noto-core`,
+-  and the udev rules file shipped by upstream.
++- Lintian warnings left: a font duplicate with `fonts-noto-core` and the udev
++  rules file shipped by upstream.
+ - Upstream profile bundle logs
+   `flatten_configbundle_hierarchy: The preset *S1* inherits an unknown preset "*common*"`
+   at startup; this comes from the FLSUN profiles and does not block slicing.
+@@ -158,7 +166,7 @@ compilé depuis les sources amont contre les bibliothèques système de Debian 1
+ ### Installation
+ 
+ ```bash
+-sudo apt install ./flsunslicer_2.0.6-1_amd64.deb
++sudo apt install ./flsunslicer_2.0.6-2_amd64.deb
+ FlsunSlicer          # ou via le menu Applications > Graphisme
+ ```
+ 
+diff --git a/build-debian.sh b/build-debian.sh
+index f33144a..78e3e96 100755
+--- a/build-debian.sh
++++ b/build-debian.sh
+@@ -15,7 +15,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ 
+ PKG_NAME="flsunslicer"
+ VERSION="${VERSION:-2.0.6}"
+-REVISION="${REVISION:-1}"
++REVISION="${REVISION:-2}"
+ ARCH="$(dpkg --print-architecture)"
+ JOBS="${JOBS:-$(nproc)}"
+ BUILD_DIR="${BUILD_DIR:-$ROOT/build}"
+@@ -52,7 +52,8 @@ rm -rf "$STAGE_DIR"
+ DESTDIR="$STAGE_DIR" cmake --install "$BUILD_DIR"
+ 
+ log "Stripping binaries"
+-strip --strip-unneeded "$STAGE_DIR/usr/bin/FlsunSlicer" "$STAGE_DIR/usr/bin/OCCTWrapper.so"
++OCCT_SO_PATH="$(find "$STAGE_DIR" -name 'OCCTWrapper.so' -print -quit)"
++strip --strip-unneeded "$STAGE_DIR/usr/bin/FlsunSlicer" ${OCCT_SO_PATH:+"$OCCT_SO_PATH"}
+ 
+ log "Installing documentation, man pages and package metadata"
+ DOC_DIR="$STAGE_DIR/usr/share/doc/$PKG_NAME"
+@@ -82,9 +83,10 @@ Standards-Version: 4.7.0
+ Package: ${PKG_NAME}
+ Architecture: any
+ EOF
++OCCT_SO="$(find "$STAGE_DIR" -name 'OCCTWrapper.so' -print -quit)"
+ DEPENDS="$(
+     cd "$WORK_DIR" &&
+-    dpkg-shlibdeps -O "$STAGE_DIR/usr/bin/FlsunSlicer" "$STAGE_DIR/usr/bin/OCCTWrapper.so" \
++    dpkg-shlibdeps -O "$STAGE_DIR/usr/bin/FlsunSlicer" ${OCCT_SO:+"$OCCT_SO"} \
+         | sed -n 's/^shlibs:Depends=//p'
+ )"
+ INSTALLED_SIZE="$(du -sk --exclude=DEBIAN "$STAGE_DIR" | cut -f1)"
+diff --git a/packaging/debian/changelog b/packaging/debian/changelog
+index eb5818a..95a29b9 100644
+--- a/packaging/debian/changelog
++++ b/packaging/debian/changelog
+@@ -1,3 +1,20 @@
++flsunslicer (2.0.6-2) unstable; urgency=medium
++
++  * Path consistency fixes for Linux:
++    - WebPanel: the WebView2 installer path was built by concatenating
++      resources_dir() with a backslash-separated file name (Windows
++      separator, missing separator on Linux). The installer is now
++      Windows-only and the path is composed with boost::filesystem; on Linux
++      the panel reports the failure instead of trying to run a Windows
++      executable.
++    - Drop the Windows-only resources/MicrosoftEdgeWebview2Setup.exe (1.6 MB)
++      from the source tree and from the installed resources.
++    - Install OCCTWrapper.so into /usr/lib/<multiarch>/FlsunSlicer instead of
++      /usr/bin, and teach Format/STEP.cpp to look there
++      (SLIC3R_OCCT_WRAPPER_DIR).
++
++ -- zfonzy <174057958+zfonzy@users.noreply.github.com>  Sat, 26 Dec 2026 20:05:00 +0100
++
+ flsunslicer (2.0.6-1) unstable; urgency=medium
+ 
+   * Unofficial Debian build of FlsunSlicer 2.0.6, based on PrusaSlicer.
+diff --git a/resources/MicrosoftEdgeWebview2Setup.exe b/resources/MicrosoftEdgeWebview2Setup.exe
+deleted file mode 100644
+index 40cfcef..0000000
+Binary files a/resources/MicrosoftEdgeWebview2Setup.exe and /dev/null differ
+diff --git a/src/libslic3r/CMakeLists.txt b/src/libslic3r/CMakeLists.txt
+index 4cd099d..66c6072 100644
+--- a/src/libslic3r/CMakeLists.txt
++++ b/src/libslic3r/CMakeLists.txt
+@@ -514,6 +514,13 @@ set(SLIC3R_SOURCES
+ 
+ add_library(libslic3r STATIC ${SLIC3R_SOURCES})
+ 
++if (SLIC3R_FHS)
++    # Location of the OCCTWrapper plugin for FHS installs (see
++    # src/occt_wrapper/CMakeLists.txt and Format/STEP.cpp).
++    target_compile_definitions(libslic3r PRIVATE
++        SLIC3R_OCCT_WRAPPER_DIR="${CMAKE_INSTALL_FULL_LIBDIR}/FlsunSlicer")
++endif ()
++
+ if (WIN32)
+     target_compile_definitions(libslic3r PUBLIC NOMINMAX)
+ endif()
+diff --git a/src/libslic3r/Format/STEP.cpp b/src/libslic3r/Format/STEP.cpp
+index 4cfae6d..d9f57e3 100644
+--- a/src/libslic3r/Format/STEP.cpp
++++ b/src/libslic3r/Format/STEP.cpp
+@@ -62,6 +62,12 @@ LoadStepFn get_load_step_fn()
+         load_step_fn = &load_step_internal;
+ #else
+         libpath /= "OCCTWrapper.so";
++#ifdef SLIC3R_OCCT_WRAPPER_DIR
++        // FHS installs put the plugin in the architecture dependent library
++        // directory instead of next to the executable.
++        if (!boost::filesystem::exists(libpath))
++            libpath = boost::filesystem::path(SLIC3R_OCCT_WRAPPER_DIR) / "OCCTWrapper.so";
++#endif
+         void *plugin_ptr = dlopen(libpath.c_str(), RTLD_NOW | RTLD_GLOBAL);
+ 
+         if (plugin_ptr) {
+diff --git a/src/occt_wrapper/CMakeLists.txt b/src/occt_wrapper/CMakeLists.txt
+index 7e4793f..544830e 100644
+--- a/src/occt_wrapper/CMakeLists.txt
++++ b/src/occt_wrapper/CMakeLists.txt
+@@ -85,5 +85,12 @@ target_link_libraries(OCCTWrapper ${OCCT_LIBS})
+ 
+ include(GNUInstallDirs)
+ 
+-install(TARGETS OCCTWrapper DESTINATION "${CMAKE_INSTALL_BINDIR}")
++if (SLIC3R_FHS)
++    # Keep shared libraries out of /usr/bin: the plugin lives in the
++    # architecture dependent library directory and is located at runtime
++    # through SLIC3R_OCCT_WRAPPER_DIR.
++    install(TARGETS OCCTWrapper DESTINATION "${CMAKE_INSTALL_LIBDIR}/FlsunSlicer")
++else ()
++    install(TARGETS OCCTWrapper DESTINATION "${CMAKE_INSTALL_BINDIR}")
++endif ()
+ 
+diff --git a/src/slic3r/GUI/WebPanel.cpp b/src/slic3r/GUI/WebPanel.cpp
+index 20d5987..3729da8 100644
+--- a/src/slic3r/GUI/WebPanel.cpp
++++ b/src/slic3r/GUI/WebPanel.cpp
+@@ -4,7 +4,8 @@
+ #include "libslic3r/Utils.hpp"
+ #include <wx/socket.h>
+ #include <wx/url.h>
+-#include <curl/curl.h> 
++#include <curl/curl.h>
++#include <boost/filesystem.hpp> 
+ namespace Slic3r {
+ namespace GUI {
+ 
+@@ -209,14 +210,22 @@ wxString WebPage::GetWorkPath()
+ 
+ bool WebPage::installWebViewWidget()
+ {
+-    wxString msg(_("install webview"));
+-    const wxString installExe = wxString::FromUTF8(Slic3r::resources_dir() + "\\MicrosoftEdgeWebview2Setup.exe");
+-    int exitCode = wxExecute(installExe, wxEXEC_SYNC);
++#ifdef _WIN32
++    const boost::filesystem::path installExe =
++        boost::filesystem::path(Slic3r::resources_dir()) / "MicrosoftEdgeWebview2Setup.exe";
++    int exitCode = wxExecute(wxString::FromUTF8(installExe.string()), wxEXEC_SYNC);
+     if (exitCode == -1) {
+         return false;
+     }
+ 
+     return m_webview_installed = true;
++#else
++    // On Linux and macOS the webview backend is provided by the system
++    // (WebKitGTK / WKWebView). There is nothing to download or install at
++    // runtime, and the Windows installer shipped in resources/ is meaningless
++    // here, so the panel simply reports the failure to the caller.
++    return false;
++#endif
+ }
+ 
+ bool WebPage::is_valid_ip(string s)

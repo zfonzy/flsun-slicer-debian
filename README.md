@@ -29,6 +29,23 @@ sudo apt remove flsunslicer        # keeps user configuration
 sudo apt purge flsunslicer         # removes everything
 ```
 
+## Companion content: FLSUN T1 Max profiles and Klipper config
+
+This repository also hosts the former `zfonzy/FLSun-T1-Max-Slicer` project, merged
+here with its full history in [`printer-t1-max/`](printer-t1-max/):
+
+| Path | Content |
+|---|---|
+| `printer-t1-max/profils/impression/FLSUN T1 Max.ini` | print profile (speeds, accelerations, corner velocity 5) |
+| `printer-t1-max/profils/machine/FLSUN T1 Max.ini` | printer profile (bed, nozzle, start/end G-code, `M600` → `PAUSE`) |
+| `printer-t1-max/klipper/printer.cfg` | Klipper configuration with the resume flag and position cleanup |
+| `printer-t1-max/debian/` + `flsun-t1-max-slicer_1.0.0_all.deb` | small package installing those files under `/usr/share/flsun-t1-max-slicer/` |
+
+See [`printer-t1-max/README.md`](printer-t1-max/README.md) for the details
+(speed table, corner velocity rationale, emergency stop vs pause). These files
+are reference material: neither the `.deb` below nor `build-debian.sh` install
+them automatically.
+
 ## Command line
 
 ```bash

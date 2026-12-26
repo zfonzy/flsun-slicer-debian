@@ -62,6 +62,18 @@ JOBS=8 ./build-debian.sh              # limit parallelism
 
 Output: `dist/flsunslicer_2.0.6-3_amd64.deb` plus its `.sha256`.
 
+To produce the full set that is published (binary + source archive), also run:
+
+```bash
+git archive --format=tar.gz --prefix=flsun-slicer-debian-2.0.6-3/ HEAD \
+    -o dist/flsunslicer_2.0.6-3_source.tar.gz
+(cd dist && sha256sum flsunslicer_2.0.6-3_source.tar.gz \
+    > flsunslicer_2.0.6-3_source.tar.gz.sha256)
+```
+
+A ready-to-use cover letter for a USB key (or any offline medium) is in
+[`packaging/usb/LISEZ-MOI.txt`](packaging/usb/LISEZ-MOI.txt).
+
 The script configures CMake with `-DSLIC3R_FHS=ON -DSLIC3R_GTK=3
 -DSLIC3R_STATIC=OFF -DSLIC3R_ENABLE_FORMAT_STEP=ON`, installs into a staging
 directory, strips the binaries, generates the `Depends` field with

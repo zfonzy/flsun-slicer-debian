@@ -1,22 +1,22 @@
-FlsunSlicer 2.0.6-4 — build communautaire Debian 13 (non officiel)
+FlsunSlicer 2.0.6-5 — build communautaire Debian 13 (non officiel)
 ====================================================================
 
-Paquet unique : le slicer + les profils FLSUN T1 Max + la configuration Klipper.
+Version définitive : slicer + profils T1 Max + configuration Klipper + bouton de réactualisation de l'imprimante.
 
 Contenu de cette clé
 --------------------
-flsunslicer_2.0.6-4_amd64.deb            paquet binaire pour Debian 13 (amd64)
-flsunslicer_2.0.6-4_amd64.deb.sha256     empreinte SHA256 du paquet
-flsunslicer_2.0.6-4_source.tar.gz        code source complet (dépôt + patchs)
-flsunslicer_2.0.6-4_source.tar.gz.sha256 empreinte SHA256 des sources
+flsunslicer_2.0.6-5_amd64.deb            paquet binaire pour Debian 13 (amd64)
+flsunslicer_2.0.6-5_amd64.deb.sha256     empreinte SHA256 du paquet
+flsunslicer_2.0.6-5_source.tar.gz        code source complet (dépôt + patchs)
+flsunslicer_2.0.6-5_source.tar.gz.sha256 empreinte SHA256 des sources
 
 Installation
 ------------
-  sudo apt install ./flsunslicer_2.0.6-4_amd64.deb
+  sudo apt install ./flsunslicer_2.0.6-5_amd64.deb
   FlsunSlicer            # ou menu Applications > Graphisme
 
 Mise à jour d'une version précédente :
-  sudo apt install --reinstall ./flsunslicer_2.0.6-4_amd64.deb
+  sudo apt install --reinstall ./flsunslicer_2.0.6-5_amd64.deb
 
 Désinstallation :
   sudo apt remove flsunslicer      # conserve la configuration utilisateur
@@ -38,16 +38,16 @@ printer.cfg est à copier sur l'imprimante.
 
 Vérification des fichiers
 -------------------------
-  sha256sum -c flsunslicer_2.0.6-4_amd64.deb.sha256
-  sha256sum -c flsunslicer_2.0.6-4_source.tar.gz.sha256
+  sha256sum -c flsunslicer_2.0.6-5_amd64.deb.sha256
+  sha256sum -c flsunslicer_2.0.6-5_source.tar.gz.sha256
 
 Reconstruire le paquet depuis les sources
 -----------------------------------------
-  tar xzf flsunslicer_2.0.6-4_source.tar.gz
-  cd flsun-slicer-debian-2.0.6-4
+  tar xzf flsunslicer_2.0.6-5_source.tar.gz
+  cd flsun-slicer-debian-2.0.6-5
   sudo apt-get install --no-install-recommends \
       $(grep -v '^#' packaging/debian-deps.txt | tr '\n' ' ')
-  ./build-debian.sh          # produit dist/flsunslicer_2.0.6-4_amd64.deb
+  ./build-debian.sh          # produit dist/flsunslicer_2.0.6-5_amd64.deb
 
 Licence
 -------
@@ -55,6 +55,6 @@ AGPL-3.0 (voir LICENSE dans les sources). FlsunSlicer est un fork de
 PrusaSlicer, lui-même dérivé de Slic3r.
 
 Dépôt : https://github.com/zfonzy/flsun-slicer-debian
-Release : https://github.com/zfonzy/flsun-slicer-debian/releases/tag/v2.0.6-4
+Release : https://github.com/zfonzy/flsun-slicer-debian/releases/tag/v2.0.6-5
 
 Build communautaire : non affilié, non approuvé et non supporté par FLSUN.

@@ -1,3 +1,15 @@
+flsunslicer (2.0.6-4) unstable; urgency=medium
+
+  * Single-package distribution: the package now also ships the FLSUN T1 Max
+    material (formerly the standalone zfonzy/FLSun-T1-Max-Slicer project).
+    - /usr/share/flsun-t1-max-slicer/profils/{impression,machine}/FLSUN T1 Max.ini
+    - /usr/share/flsun-t1-max-slicer/klipper/printer.cfg
+    - /usr/share/flsun-t1-max-slicer/README.md
+    The separate flsun-t1-max-slicer_1.0.0_all.deb is discontinued; its
+    sources stay in printer-t1-max/ for reference.
+
+ -- zfonzy <174057958+zfonzy@users.noreply.github.com>  Sat, 26 Dec 2026 21:05:00 +0100
+
 flsunslicer (2.0.6-3) unstable; urgency=medium
 
   * Relocatable paths: the binary no longer depends on hard-coded install

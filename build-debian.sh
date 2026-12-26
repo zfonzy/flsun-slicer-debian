@@ -15,7 +15,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 PKG_NAME="flsunslicer"
 VERSION="${VERSION:-2.0.6}"
-REVISION="${REVISION:-3}"
+REVISION="${REVISION:-4}"
 ARCH="$(dpkg --print-architecture)"
 JOBS="${JOBS:-$(nproc)}"
 BUILD_DIR="${BUILD_DIR:-$ROOT/build}"
@@ -50,6 +50,13 @@ fi
 log "Installing into staging directory"
 rm -rf "$STAGE_DIR"
 DESTDIR="$STAGE_DIR" cmake --install "$BUILD_DIR"
+
+log "Installing FLSUN T1 Max profiles and Klipper configuration"
+T1MAX_DIR="$STAGE_DIR/usr/share/flsun-t1-max-slicer"
+mkdir -p "$T1MAX_DIR"
+cp -r "$ROOT/printer-t1-max/profils" "$ROOT/printer-t1-max/klipper" "$T1MAX_DIR/"
+chmod -R a+rX "$T1MAX_DIR"
+install -m 644 "$ROOT/printer-t1-max/README.md" "$T1MAX_DIR/README.md"
 
 log "Stripping binaries"
 OCCT_SO_PATH="$(find "$STAGE_DIR" -name 'OCCTWrapper.so' -print -quit)"

@@ -1,0 +1,9 @@
+Package: flsun-t1-max-slicer
+Version: 1.0.0
+Section: misc
+Priority: optional
+Architecture: all
+Maintainer: zfonzy <zfonzy@users.noreply.github.com>
+Description: Profils et configuration Klipper pour la FLSUN T1 Max
+ Profil d'impression PLA, profil machine FlsunSlicer et printer.cfg
+ avec la reprise apres arret d'urgence et le nettoyage de position.

@@ -1,3 +1,13 @@
+flsunslicer (2.1.0-1) unstable; urgency=medium
+
+  * Version 2.1.0 of the community fork (upstream base: FlsunSlicer 2.0.6).
+    The package and the application now share a real version number instead
+    of an endless 2.0.6-N patch series.
+  * Contents: slicer, FLSUN T1 Max profiles and Klipper configuration in a
+    single package, relocatable install paths, printer refresh button.
+
+ -- zfonzy <174057958+zfonzy@users.noreply.github.com>  Sat, 26 Dec 2026 21:55:00 +0100
+
 flsunslicer (2.0.6-5) unstable; urgency=medium
 
   * Printer panel: add a refresh button.

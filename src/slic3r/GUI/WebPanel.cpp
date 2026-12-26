@@ -4,7 +4,8 @@
 #include "libslic3r/Utils.hpp"
 #include <wx/socket.h>
 #include <wx/url.h>
-#include <curl/curl.h> 
+#include <curl/curl.h>
+#include <boost/filesystem.hpp> 
 namespace Slic3r {
 namespace GUI {
 
@@ -209,14 +210,22 @@ wxString WebPage::GetWorkPath()
 
 bool WebPage::installWebViewWidget()
 {
-    wxString msg(_("install webview"));
-    const wxString installExe = wxString::FromUTF8(Slic3r::resources_dir() + "\\MicrosoftEdgeWebview2Setup.exe");
-    int exitCode = wxExecute(installExe, wxEXEC_SYNC);
+#ifdef _WIN32
+    const boost::filesystem::path installExe =
+        boost::filesystem::path(Slic3r::resources_dir()) / "MicrosoftEdgeWebview2Setup.exe";
+    int exitCode = wxExecute(wxString::FromUTF8(installExe.string()), wxEXEC_SYNC);
     if (exitCode == -1) {
         return false;
     }
 
     return m_webview_installed = true;
+#else
+    // On Linux and macOS the webview backend is provided by the system
+    // (WebKitGTK / WKWebView). There is nothing to download or install at
+    // runtime, and the Windows installer shipped in resources/ is meaningless
+    // here, so the panel simply reports the failure to the caller.
+    return false;
+#endif
 }
 
 bool WebPage::is_valid_ip(string s)

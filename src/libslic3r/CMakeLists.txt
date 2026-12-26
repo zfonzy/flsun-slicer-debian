@@ -514,6 +514,13 @@ set(SLIC3R_SOURCES
 
 add_library(libslic3r STATIC ${SLIC3R_SOURCES})
 
+if (SLIC3R_FHS)
+    # Location of the OCCTWrapper plugin for FHS installs (see
+    # src/occt_wrapper/CMakeLists.txt and Format/STEP.cpp).
+    target_compile_definitions(libslic3r PRIVATE
+        SLIC3R_OCCT_WRAPPER_DIR="${CMAKE_INSTALL_FULL_LIBDIR}/FlsunSlicer")
+endif ()
+
 if (WIN32)
     target_compile_definitions(libslic3r PUBLIC NOMINMAX)
 endif()

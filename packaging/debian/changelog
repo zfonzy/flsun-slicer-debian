@@ -1,3 +1,20 @@
+flsunslicer (2.0.6-2) unstable; urgency=medium
+
+  * Path consistency fixes for Linux:
+    - WebPanel: the WebView2 installer path was built by concatenating
+      resources_dir() with a backslash-separated file name (Windows
+      separator, missing separator on Linux). The installer is now
+      Windows-only and the path is composed with boost::filesystem; on Linux
+      the panel reports the failure instead of trying to run a Windows
+      executable.
+    - Drop the Windows-only resources/MicrosoftEdgeWebview2Setup.exe (1.6 MB)
+      from the source tree and from the installed resources.
+    - Install OCCTWrapper.so into /usr/lib/<multiarch>/FlsunSlicer instead of
+      /usr/bin, and teach Format/STEP.cpp to look there
+      (SLIC3R_OCCT_WRAPPER_DIR).
+
+ -- zfonzy <174057958+zfonzy@users.noreply.github.com>  Sat, 26 Dec 2026 20:05:00 +0100
+
 flsunslicer (2.0.6-1) unstable; urgency=medium
 
   * Unofficial Debian build of FlsunSlicer 2.0.6, based on PrusaSlicer.

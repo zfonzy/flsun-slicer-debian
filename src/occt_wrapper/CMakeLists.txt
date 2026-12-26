@@ -85,5 +85,12 @@ target_link_libraries(OCCTWrapper ${OCCT_LIBS})
 
 include(GNUInstallDirs)
 
-install(TARGETS OCCTWrapper DESTINATION "${CMAKE_INSTALL_BINDIR}")
+if (SLIC3R_FHS)
+    # Keep shared libraries out of /usr/bin: the plugin lives in the
+    # architecture dependent library directory and is located at runtime
+    # through SLIC3R_OCCT_WRAPPER_DIR.
+    install(TARGETS OCCTWrapper DESTINATION "${CMAKE_INSTALL_LIBDIR}/FlsunSlicer")
+else ()
+    install(TARGETS OCCTWrapper DESTINATION "${CMAKE_INSTALL_BINDIR}")
+endif ()
 

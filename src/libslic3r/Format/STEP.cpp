@@ -62,6 +62,12 @@ LoadStepFn get_load_step_fn()
         load_step_fn = &load_step_internal;
 #else
         libpath /= "OCCTWrapper.so";
+#ifdef SLIC3R_OCCT_WRAPPER_DIR
+        // FHS installs put the plugin in the architecture dependent library
+        // directory instead of next to the executable.
+        if (!boost::filesystem::exists(libpath))
+            libpath = boost::filesystem::path(SLIC3R_OCCT_WRAPPER_DIR) / "OCCTWrapper.so";
+#endif
         void *plugin_ptr = dlopen(libpath.c_str(), RTLD_NOW | RTLD_GLOBAL);
 
         if (plugin_ptr) {

@@ -10,14 +10,14 @@ system libraries shipped by Debian 13.
 | | |
 |---|---|
 | Upstream version | FlsunSlicer 2.0.6 (tag `2.0.6`) |
-| Package version | `2.0.6-1` |
+| Package version | `2.0.6-2` |
 | Target | Debian 13 "trixie", amd64 |
 | License | AGPL-3.0 (see `LICENSE`) |
 
 ## Installation
 
 ```bash
-sudo apt install ./flsunslicer_2.0.6-1_amd64.deb
+sudo apt install ./flsunslicer_2.0.6-2_amd64.deb
 ```
 
 Then launch **FlsunSlicer** from the application menu, or run `FlsunSlicer`.
@@ -60,7 +60,7 @@ SKIP_BUILD=1 ./build-debian.sh        # re-package an existing build tree
 JOBS=8 ./build-debian.sh              # limit parallelism
 ```
 
-Output: `dist/flsunslicer_2.0.6-1_amd64.deb` plus its `.sha256`.
+Output: `dist/flsunslicer_2.0.6-2_amd64.deb` plus its `.sha256`.
 
 The script configures CMake with `-DSLIC3R_FHS=ON -DSLIC3R_GTK=3
 -DSLIC3R_STATIC=OFF -DSLIC3R_ENABLE_FORMAT_STEP=ON`, installs into a staging
@@ -98,6 +98,14 @@ so the following changes were needed (see `patches/`):
    valid INI file (empty language → system language is used).
 9. **Version** — `version.inc` set to 2.0.6 (upstream leaves 1.1.2 in the
    repository; their build scripts rewrite it).
+10. **Path consistency (2.0.6-2)** — `WebPanel::installWebViewWidget()` built
+    its installer path with a Windows separator and no separator on Linux
+    (`resources_dir() + "\\MicrosoftEdgeWebview2Setup.exe"`). It is now
+    Windows-only and composed with `boost::filesystem`; the Windows-only
+    `resources/MicrosoftEdgeWebview2Setup.exe` (1.6 MB) is no longer shipped.
+    `OCCTWrapper.so` moved from `/usr/bin` to
+    `/usr/lib/<multiarch>/FlsunSlicer` (`SLIC3R_OCCT_WRAPPER_DIR`), so no
+    shared object is installed in `PATH` any more.
 
 No behaviour change was made to slicing: the same sources produce the same
 G-code as the upstream Windows build.
@@ -111,9 +119,10 @@ G-code as the upstream Windows build.
 | `FlsunSlicer --help` | OK, reports 2.0.6 |
 | GUI start (Xvfb) | OK, reaches the configuration wizard, no exception |
 | Headless slice (`--export-gcode` on a 20×20×10 mm cube) | OK, valid G-code |
-| `sudo apt install ./flsunslicer_2.0.6-1_amd64.deb` | OK |
+| `sudo apt install ./flsunslicer_2.0.6-2_amd64.deb` | OK |
 | `sudo apt purge flsunslicer` | OK, no leftovers |
-| `lintian` | 0 error, 4 warnings |
+| STEP import (`--export-stl` on a bogus .step) | OK, OpenCASCADE error proves `OCCTWrapper.so` loads from `/usr/lib/<multiarch>/FlsunSlicer` |
+| `lintian` | 0 error, 2 warnings |
 
 ## Known limitations
 
@@ -127,9 +136,8 @@ G-code as the upstream Windows build.
   always be added by IP.
 - **Webview** (`wxWebView`) is used by the FLSUN account/update panel and needs
   `libwebkit2gtk-4.1-0` (a `Recommends`, not a hard dependency).
-- Lintian warnings left: `OCCTWrapper.so` lives in `/usr/bin` (upstream loads it
-  from the executable directory), a font duplicate with `fonts-noto-core`,
-  and the udev rules file shipped by upstream.
+- Lintian warnings left: a font duplicate with `fonts-noto-core` and the udev
+  rules file shipped by upstream.
 - Upstream profile bundle logs
   `flatten_configbundle_hierarchy: The preset *S1* inherits an unknown preset "*common*"`
   at startup; this comes from the FLSUN profiles and does not block slicing.
@@ -158,7 +166,7 @@ compilé depuis les sources amont contre les bibliothèques système de Debian 1
 ### Installation
 
 ```bash
-sudo apt install ./flsunslicer_2.0.6-1_amd64.deb
+sudo apt install ./flsunslicer_2.0.6-2_amd64.deb
 FlsunSlicer          # ou via le menu Applications > Graphisme
 ```
 

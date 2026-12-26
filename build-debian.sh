@@ -15,7 +15,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 PKG_NAME="flsunslicer"
 VERSION="${VERSION:-2.0.6}"
-REVISION="${REVISION:-1}"
+REVISION="${REVISION:-2}"
 ARCH="$(dpkg --print-architecture)"
 JOBS="${JOBS:-$(nproc)}"
 BUILD_DIR="${BUILD_DIR:-$ROOT/build}"
@@ -52,7 +52,8 @@ rm -rf "$STAGE_DIR"
 DESTDIR="$STAGE_DIR" cmake --install "$BUILD_DIR"
 
 log "Stripping binaries"
-strip --strip-unneeded "$STAGE_DIR/usr/bin/FlsunSlicer" "$STAGE_DIR/usr/bin/OCCTWrapper.so"
+OCCT_SO_PATH="$(find "$STAGE_DIR" -name 'OCCTWrapper.so' -print -quit)"
+strip --strip-unneeded "$STAGE_DIR/usr/bin/FlsunSlicer" ${OCCT_SO_PATH:+"$OCCT_SO_PATH"}
 
 log "Installing documentation, man pages and package metadata"
 DOC_DIR="$STAGE_DIR/usr/share/doc/$PKG_NAME"
@@ -82,9 +83,10 @@ Standards-Version: 4.7.0
 Package: ${PKG_NAME}
 Architecture: any
 EOF
+OCCT_SO="$(find "$STAGE_DIR" -name 'OCCTWrapper.so' -print -quit)"
 DEPENDS="$(
     cd "$WORK_DIR" &&
-    dpkg-shlibdeps -O "$STAGE_DIR/usr/bin/FlsunSlicer" "$STAGE_DIR/usr/bin/OCCTWrapper.so" \
+    dpkg-shlibdeps -O "$STAGE_DIR/usr/bin/FlsunSlicer" ${OCCT_SO:+"$OCCT_SO"} \
         | sed -n 's/^shlibs:Depends=//p'
 )"
 INSTALLED_SIZE="$(du -sk --exclude=DEBIAN "$STAGE_DIR" | cut -f1)"

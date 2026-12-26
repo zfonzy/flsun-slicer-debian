@@ -787,6 +787,29 @@ bool CLI::setup(int argc, char **argv)
     // The application is packaged according to the Linux Filesystem Hierarchy Standard
     // Resources are set to the 'Architecture-independent (shared) data', typically /usr/share or /usr/local/share
     boost::filesystem::path path_resources = SLIC3R_FHS_RESOURCES;
+    // A relocated install (tarball in /opt, AppImage, custom prefix, ...) keeps
+    // the same layout but not the compiled-in prefix, so fall back to paths
+    // derived from the executable when the configured data directory is absent.
+    {
+        boost::system::error_code ec_res;
+        if (!boost::filesystem::is_directory(path_resources, ec_res)) {
+            const boost::filesystem::path exe_dir = path_to_binary.parent_path();
+            const boost::filesystem::path candidates[] = {
+                exe_dir / "resources",                      // <dir>/FlsunSlicer + <dir>/resources
+                exe_dir / ".." / "share" / "FlsunSlicer",   // <prefix>/bin + <prefix>/share/FlsunSlicer
+                exe_dir / ".." / "resources"                // <dir>/bin/FlsunSlicer + <dir>/resources
+            };
+            for (const boost::filesystem::path &candidate : candidates) {
+                boost::system::error_code ec;
+                if (boost::filesystem::is_directory(candidate / "profiles", ec)) {
+                    path_resources = boost::filesystem::weakly_canonical(candidate, ec);
+                    BOOST_LOG_TRIVIAL(info) << "Resources not found in " << SLIC3R_FHS_RESOURCES
+                                            << ", using relocated install: " << path_resources.string();
+                    break;
+                }
+            }
+        }
+    }
 #else
     // The application is packed in the .tar.bz archive (or in AppImage) as 'bin/slic3r',
     // The resources are packed to 'resources'

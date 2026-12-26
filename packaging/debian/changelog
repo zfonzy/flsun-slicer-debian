@@ -1,3 +1,18 @@
+flsunslicer (2.0.6-3) unstable; urgency=medium
+
+  * Relocatable paths: the binary no longer depends on hard-coded install
+    locations.
+    - Resources: if the compiled-in data directory (SLIC3R_FHS_RESOURCES) is
+      absent, the executable looks for ./resources, ../share/FlsunSlicer and
+      ../resources relative to itself, so a tarball, /opt or user-prefix
+      install works without rebuilding.
+    - OCCTWrapper.so: searched in FLSUNSLICER_OCCT_WRAPPER_DIR (env), next to
+      the executable, ../lib/FlsunSlicer, the build-time directory and finally
+      the dynamic loader search path; the error message lists every path
+      tried.
+
+ -- zfonzy <174057958+zfonzy@users.noreply.github.com>  Sat, 26 Dec 2026 20:40:00 +0100
+
 flsunslicer (2.0.6-2) unstable; urgency=medium
 
   * Path consistency fixes for Linux:

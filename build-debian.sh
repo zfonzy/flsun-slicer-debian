@@ -15,7 +15,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 PKG_NAME="flsunslicer"
 VERSION="${VERSION:-2.0.6}"
-REVISION="${REVISION:-2}"
+REVISION="${REVISION:-3}"
 ARCH="$(dpkg --print-architecture)"
 JOBS="${JOBS:-$(nproc)}"
 BUILD_DIR="${BUILD_DIR:-$ROOT/build}"

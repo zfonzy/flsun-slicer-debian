@@ -10,14 +10,14 @@ system libraries shipped by Debian 13.
 | | |
 |---|---|
 | Upstream version | FlsunSlicer 2.0.6 (tag `2.0.6`) |
-| Package version | `2.0.6-2` |
+| Package version | `2.0.6-3` |
 | Target | Debian 13 "trixie", amd64 |
 | License | AGPL-3.0 (see `LICENSE`) |
 
 ## Installation
 
 ```bash
-sudo apt install ./flsunslicer_2.0.6-2_amd64.deb
+sudo apt install ./flsunslicer_2.0.6-3_amd64.deb
 ```
 
 Then launch **FlsunSlicer** from the application menu, or run `FlsunSlicer`.
@@ -60,7 +60,7 @@ SKIP_BUILD=1 ./build-debian.sh        # re-package an existing build tree
 JOBS=8 ./build-debian.sh              # limit parallelism
 ```
 
-Output: `dist/flsunslicer_2.0.6-2_amd64.deb` plus its `.sha256`.
+Output: `dist/flsunslicer_2.0.6-3_amd64.deb` plus its `.sha256`.
 
 The script configures CMake with `-DSLIC3R_FHS=ON -DSLIC3R_GTK=3
 -DSLIC3R_STATIC=OFF -DSLIC3R_ENABLE_FORMAT_STEP=ON`, installs into a staging
@@ -106,9 +106,28 @@ so the following changes were needed (see `patches/`):
     `OCCTWrapper.so` moved from `/usr/bin` to
     `/usr/lib/<multiarch>/FlsunSlicer` (`SLIC3R_OCCT_WRAPPER_DIR`), so no
     shared object is installed in `PATH` any more.
+11. **Relocatable paths (2.0.6-3)** — no install location is trusted blindly:
+    the resources directory and the `OCCTWrapper.so` plugin are resolved by
+    trying, in order, the build-time location, paths relative to the
+    executable, and the dynamic loader search path (see below).
 
 No behaviour change was made to slicing: the same sources produce the same
 G-code as the upstream Windows build.
+
+## Relocatable install (paths resolved at runtime)
+
+The binary adapts to the layout it is started from instead of assuming
+`/usr/share` and `/usr/lib`:
+
+| What | Search order |
+|---|---|
+| Resources | `SLIC3R_FHS_RESOURCES` (build prefix, e.g. `/usr/share/FlsunSlicer`) → `<exe>/resources` → `<exe>/../share/FlsunSlicer` → `<exe>/../resources` (first directory containing `profiles/` wins) |
+| `OCCTWrapper.so` | `$FLSUNSLICER_OCCT_WRAPPER_DIR` → `<exe>/OCCTWrapper.so` → `<exe>/../lib/FlsunSlicer/OCCTWrapper.so` → build-time `<libdir>/FlsunSlicer` → `OCCTWrapper.so` via the dynamic loader (`LD_LIBRARY_PATH`, `ldconfig`) |
+
+Consequence: the same build works from `/usr`, `/usr/local`, `/opt/flsun`,
+`~/apps/flsun` or an unpacked tarball — `bin/`, `share/FlsunSlicer/` and
+`lib/FlsunSlicer/` simply have to stay side by side. When the plugin cannot be
+loaded, the error message lists every path that was tried.
 
 ## Verification performed
 
@@ -119,9 +138,11 @@ G-code as the upstream Windows build.
 | `FlsunSlicer --help` | OK, reports 2.0.6 |
 | GUI start (Xvfb) | OK, reaches the configuration wizard, no exception |
 | Headless slice (`--export-gcode` on a 20×20×10 mm cube) | OK, valid G-code |
-| `sudo apt install ./flsunslicer_2.0.6-2_amd64.deb` | OK |
+| `sudo apt install ./flsunslicer_2.0.6-3_amd64.deb` | OK |
 | `sudo apt purge flsunslicer` | OK, no leftovers |
 | STEP import (`--export-stl` on a bogus .step) | OK, OpenCASCADE error proves `OCCTWrapper.so` loads from `/usr/lib/<multiarch>/FlsunSlicer` |
+| Relocation: same binary copied to `/tmp/reloc/{bin,share,lib}` with `/usr/share/FlsunSlicer` and `/usr/lib/.../FlsunSlicer` hidden | OK — GUI starts from `../share/FlsunSlicer`, plugin loaded from `../lib/FlsunSlicer` |
+| Negative control: relocation tree without its `share/` directory | OK — the GUI exits immediately instead of pretending to work |
 | `lintian` | 0 error, 2 warnings |
 
 ## Known limitations
@@ -166,7 +187,7 @@ compilé depuis les sources amont contre les bibliothèques système de Debian 1
 ### Installation
 
 ```bash
-sudo apt install ./flsunslicer_2.0.6-2_amd64.deb
+sudo apt install ./flsunslicer_2.0.6-3_amd64.deb
 FlsunSlicer          # ou via le menu Applications > Graphisme
 ```
 

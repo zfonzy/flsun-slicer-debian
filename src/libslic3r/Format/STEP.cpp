@@ -15,6 +15,8 @@
 
 #include <string>
 #include <functional>
+#include <cstdlib>
+#include <vector>
 
 #ifdef _WIN32
     #include<windows.h>
@@ -61,14 +63,39 @@ LoadStepFn get_load_step_fn()
 #elif __APPLE__
         load_step_fn = &load_step_internal;
 #else
-        libpath /= "OCCTWrapper.so";
+        // The plugin may live next to the executable (portable/tarball install),
+        // in a sibling lib directory (relocatable prefix install), in the
+        // directory configured at build time (FHS package) or in the dynamic
+        // loader search path (LD_LIBRARY_PATH / ldconfig). They are tried in
+        // that order so the same binary adapts to a different install layout.
+        const boost::filesystem::path exe_dir = libpath;
+        std::vector<boost::filesystem::path> candidates;
+        if (const char *env_dir = std::getenv("FLSUNSLICER_OCCT_WRAPPER_DIR"); env_dir && *env_dir)
+            candidates.emplace_back(boost::filesystem::path(env_dir) / "OCCTWrapper.so");
+        candidates.emplace_back(exe_dir / "OCCTWrapper.so");
+        candidates.emplace_back(exe_dir / ".." / "lib" / "FlsunSlicer" / "OCCTWrapper.so");
 #ifdef SLIC3R_OCCT_WRAPPER_DIR
-        // FHS installs put the plugin in the architecture dependent library
-        // directory instead of next to the executable.
-        if (!boost::filesystem::exists(libpath))
-            libpath = boost::filesystem::path(SLIC3R_OCCT_WRAPPER_DIR) / "OCCTWrapper.so";
+        candidates.emplace_back(boost::filesystem::path(SLIC3R_OCCT_WRAPPER_DIR) / "OCCTWrapper.so");
 #endif
-        void *plugin_ptr = dlopen(libpath.c_str(), RTLD_NOW | RTLD_GLOBAL);
+        candidates.emplace_back("OCCTWrapper.so");
+
+        void *plugin_ptr = nullptr;
+        std::string tried;
+        for (const boost::filesystem::path &candidate : candidates) {
+            boost::system::error_code ec;
+            const boost::filesystem::path normalized = boost::filesystem::weakly_canonical(candidate, ec);
+            const std::string path_str = ec ? candidate.string() : normalized.string();
+            tried += "\n  " + path_str;
+            // A bare file name is resolved by the dynamic loader itself, any
+            // other candidate has to exist before it is worth a dlopen().
+            if (candidate.has_parent_path() && !boost::filesystem::exists(candidate, ec))
+                continue;
+            plugin_ptr = dlopen(path_str.c_str(), RTLD_NOW | RTLD_GLOBAL);
+            if (plugin_ptr) {
+                BOOST_LOG_TRIVIAL(info) << "OCCTWrapper plugin loaded from " << path_str;
+                break;
+            }
+        }
 
         if (plugin_ptr) {
             load_step_fn = reinterpret_cast<LoadStepFn>(dlsym(plugin_ptr, fn_name));
@@ -78,7 +105,7 @@ LoadStepFn get_load_step_fn()
                                            + "\n\n" + dlerror());
             }
         } else {
-            throw Slic3r::RuntimeError(std::string("Cannot load OCCTWrapper.so:\n\n") + dlerror());
+            throw Slic3r::RuntimeError("Cannot load OCCTWrapper.so, tried:" + tried);
         }
 #endif
     }

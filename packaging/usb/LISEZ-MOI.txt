@@ -1,37 +1,53 @@
-FlsunSlicer 2.0.6-3 — build communautaire Debian 13 (non officiel)
+FlsunSlicer 2.0.6-4 — build communautaire Debian 13 (non officiel)
 ====================================================================
+
+Paquet unique : le slicer + les profils FLSUN T1 Max + la configuration Klipper.
 
 Contenu de cette clé
 --------------------
-flsunslicer_2.0.6-3_amd64.deb            paquet binaire pour Debian 13 (amd64)
-flsunslicer_2.0.6-3_amd64.deb.sha256     empreinte SHA256 du paquet
-flsunslicer_2.0.6-3_source.tar.gz        code source complet (dépôt + patchs)
-flsunslicer_2.0.6-3_source.tar.gz.sha256 empreinte SHA256 des sources
+flsunslicer_2.0.6-4_amd64.deb            paquet binaire pour Debian 13 (amd64)
+flsunslicer_2.0.6-4_amd64.deb.sha256     empreinte SHA256 du paquet
+flsunslicer_2.0.6-4_source.tar.gz        code source complet (dépôt + patchs)
+flsunslicer_2.0.6-4_source.tar.gz.sha256 empreinte SHA256 des sources
 
 Installation
 ------------
-  sudo apt install ./flsunslicer_2.0.6-3_amd64.deb
+  sudo apt install ./flsunslicer_2.0.6-4_amd64.deb
   FlsunSlicer            # ou menu Applications > Graphisme
 
 Mise à jour d'une version précédente :
-  sudo apt install --reinstall ./flsunslicer_2.0.6-3_amd64.deb
+  sudo apt install --reinstall ./flsunslicer_2.0.6-4_amd64.deb
 
 Désinstallation :
   sudo apt remove flsunslicer      # conserve la configuration utilisateur
   sudo apt purge flsunslicer       # supprime tout
 
+Contenu installé
+----------------
+  /usr/bin/FlsunSlicer                                     le slicer
+  /usr/share/FlsunSlicer/                                  ressources, profils FLSUN
+  /usr/lib/x86_64-linux-gnu/FlsunSlicer/OCCTWrapper.so     import STEP
+  /usr/share/flsun-t1-max-slicer/profils/impression/FLSUN T1 Max.ini
+  /usr/share/flsun-t1-max-slicer/profils/machine/FLSUN T1 Max.ini
+  /usr/share/flsun-t1-max-slicer/klipper/printer.cfg       config Klipper T1 Max
+  /usr/share/flsun-t1-max-slicer/README.md                 notes T1 Max
+
+Les profils ne sont pas importés automatiquement : dans FlsunSlicer,
+Fichier > Importer > Importer une configuration, puis choisir le .ini.
+printer.cfg est à copier sur l'imprimante.
+
 Vérification des fichiers
 -------------------------
-  sha256sum -c flsunslicer_2.0.6-3_amd64.deb.sha256
-  sha256sum -c flsunslicer_2.0.6-3_source.tar.gz.sha256
+  sha256sum -c flsunslicer_2.0.6-4_amd64.deb.sha256
+  sha256sum -c flsunslicer_2.0.6-4_source.tar.gz.sha256
 
 Reconstruire le paquet depuis les sources
 -----------------------------------------
-  tar xzf flsunslicer_2.0.6-3_source.tar.gz
-  cd flsun-slicer-debian-2.0.6-3
+  tar xzf flsunslicer_2.0.6-4_source.tar.gz
+  cd flsun-slicer-debian-2.0.6-4
   sudo apt-get install --no-install-recommends \
       $(grep -v '^#' packaging/debian-deps.txt | tr '\n' ' ')
-  ./build-debian.sh          # produit dist/flsunslicer_2.0.6-3_amd64.deb
+  ./build-debian.sh          # produit dist/flsunslicer_2.0.6-4_amd64.deb
 
 Licence
 -------
@@ -39,6 +55,6 @@ AGPL-3.0 (voir LICENSE dans les sources). FlsunSlicer est un fork de
 PrusaSlicer, lui-même dérivé de Slic3r.
 
 Dépôt : https://github.com/zfonzy/flsun-slicer-debian
-Release : https://github.com/zfonzy/flsun-slicer-debian/releases/tag/v2.0.6-3
+Release : https://github.com/zfonzy/flsun-slicer-debian/releases/tag/v2.0.6-4
 
 Build communautaire : non affilié, non approuvé et non supporté par FLSUN.

@@ -1,0 +1,220 @@
+diff --git a/README.md b/README.md
+index 853bdb9..f50ddc6 100644
+--- a/README.md
++++ b/README.md
+@@ -10,14 +10,14 @@ system libraries shipped by Debian 13.
+ | | |
+ |---|---|
+ | Upstream version | FlsunSlicer 2.0.6 (tag `2.0.6`) |
+-| Package version | `2.0.6-2` |
++| Package version | `2.0.6-3` |
+ | Target | Debian 13 "trixie", amd64 |
+ | License | AGPL-3.0 (see `LICENSE`) |
+ 
+ ## Installation
+ 
+ ```bash
+-sudo apt install ./flsunslicer_2.0.6-2_amd64.deb
++sudo apt install ./flsunslicer_2.0.6-3_amd64.deb
+ ```
+ 
+ Then launch **FlsunSlicer** from the application menu, or run `FlsunSlicer`.
+@@ -60,7 +60,7 @@ SKIP_BUILD=1 ./build-debian.sh        # re-package an existing build tree
+ JOBS=8 ./build-debian.sh              # limit parallelism
+ ```
+ 
+-Output: `dist/flsunslicer_2.0.6-2_amd64.deb` plus its `.sha256`.
++Output: `dist/flsunslicer_2.0.6-3_amd64.deb` plus its `.sha256`.
+ 
+ The script configures CMake with `-DSLIC3R_FHS=ON -DSLIC3R_GTK=3
+ -DSLIC3R_STATIC=OFF -DSLIC3R_ENABLE_FORMAT_STEP=ON`, installs into a staging
+@@ -106,10 +106,29 @@ so the following changes were needed (see `patches/`):
+     `OCCTWrapper.so` moved from `/usr/bin` to
+     `/usr/lib/<multiarch>/FlsunSlicer` (`SLIC3R_OCCT_WRAPPER_DIR`), so no
+     shared object is installed in `PATH` any more.
++11. **Relocatable paths (2.0.6-3)** — no install location is trusted blindly:
++    the resources directory and the `OCCTWrapper.so` plugin are resolved by
++    trying, in order, the build-time location, paths relative to the
++    executable, and the dynamic loader search path (see below).
+ 
+ No behaviour change was made to slicing: the same sources produce the same
+ G-code as the upstream Windows build.
+ 
++## Relocatable install (paths resolved at runtime)
++
++The binary adapts to the layout it is started from instead of assuming
++`/usr/share` and `/usr/lib`:
++
++| What | Search order |
++|---|---|
++| Resources | `SLIC3R_FHS_RESOURCES` (build prefix, e.g. `/usr/share/FlsunSlicer`) → `<exe>/resources` → `<exe>/../share/FlsunSlicer` → `<exe>/../resources` (first directory containing `profiles/` wins) |
++| `OCCTWrapper.so` | `$FLSUNSLICER_OCCT_WRAPPER_DIR` → `<exe>/OCCTWrapper.so` → `<exe>/../lib/FlsunSlicer/OCCTWrapper.so` → build-time `<libdir>/FlsunSlicer` → `OCCTWrapper.so` via the dynamic loader (`LD_LIBRARY_PATH`, `ldconfig`) |
++
++Consequence: the same build works from `/usr`, `/usr/local`, `/opt/flsun`,
++`~/apps/flsun` or an unpacked tarball — `bin/`, `share/FlsunSlicer/` and
++`lib/FlsunSlicer/` simply have to stay side by side. When the plugin cannot be
++loaded, the error message lists every path that was tried.
++
+ ## Verification performed
+ 
+ | Check | Result |
+@@ -119,9 +138,11 @@ G-code as the upstream Windows build.
+ | `FlsunSlicer --help` | OK, reports 2.0.6 |
+ | GUI start (Xvfb) | OK, reaches the configuration wizard, no exception |
+ | Headless slice (`--export-gcode` on a 20×20×10 mm cube) | OK, valid G-code |
+-| `sudo apt install ./flsunslicer_2.0.6-2_amd64.deb` | OK |
++| `sudo apt install ./flsunslicer_2.0.6-3_amd64.deb` | OK |
+ | `sudo apt purge flsunslicer` | OK, no leftovers |
+ | STEP import (`--export-stl` on a bogus .step) | OK, OpenCASCADE error proves `OCCTWrapper.so` loads from `/usr/lib/<multiarch>/FlsunSlicer` |
++| Relocation: same binary copied to `/tmp/reloc/{bin,share,lib}` with `/usr/share/FlsunSlicer` and `/usr/lib/.../FlsunSlicer` hidden | OK — GUI starts from `../share/FlsunSlicer`, plugin loaded from `../lib/FlsunSlicer` |
++| Negative control: relocation tree without its `share/` directory | OK — the GUI exits immediately instead of pretending to work |
+ | `lintian` | 0 error, 2 warnings |
+ 
+ ## Known limitations
+@@ -166,7 +187,7 @@ compilé depuis les sources amont contre les bibliothèques système de Debian 1
+ ### Installation
+ 
+ ```bash
+-sudo apt install ./flsunslicer_2.0.6-2_amd64.deb
++sudo apt install ./flsunslicer_2.0.6-3_amd64.deb
+ FlsunSlicer          # ou via le menu Applications > Graphisme
+ ```
+ 
+diff --git a/build-debian.sh b/build-debian.sh
+index 78e3e96..5da7b4e 100755
+--- a/build-debian.sh
++++ b/build-debian.sh
+@@ -15,7 +15,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ 
+ PKG_NAME="flsunslicer"
+ VERSION="${VERSION:-2.0.6}"
+-REVISION="${REVISION:-2}"
++REVISION="${REVISION:-3}"
+ ARCH="$(dpkg --print-architecture)"
+ JOBS="${JOBS:-$(nproc)}"
+ BUILD_DIR="${BUILD_DIR:-$ROOT/build}"
+diff --git a/packaging/debian/changelog b/packaging/debian/changelog
+index 95a29b9..8e7aff1 100644
+--- a/packaging/debian/changelog
++++ b/packaging/debian/changelog
+@@ -1,3 +1,18 @@
++flsunslicer (2.0.6-3) unstable; urgency=medium
++
++  * Relocatable paths: the binary no longer depends on hard-coded install
++    locations.
++    - Resources: if the compiled-in data directory (SLIC3R_FHS_RESOURCES) is
++      absent, the executable looks for ./resources, ../share/FlsunSlicer and
++      ../resources relative to itself, so a tarball, /opt or user-prefix
++      install works without rebuilding.
++    - OCCTWrapper.so: searched in FLSUNSLICER_OCCT_WRAPPER_DIR (env), next to
++      the executable, ../lib/FlsunSlicer, the build-time directory and finally
++      the dynamic loader search path; the error message lists every path
++      tried.
++
++ -- zfonzy <174057958+zfonzy@users.noreply.github.com>  Sat, 26 Dec 2026 20:40:00 +0100
++
+ flsunslicer (2.0.6-2) unstable; urgency=medium
+ 
+   * Path consistency fixes for Linux:
+diff --git a/src/FlsunSlicer.cpp b/src/FlsunSlicer.cpp
+index 0993a62..0e8cfb6 100644
+--- a/src/FlsunSlicer.cpp
++++ b/src/FlsunSlicer.cpp
+@@ -787,6 +787,29 @@ bool CLI::setup(int argc, char **argv)
+     // The application is packaged according to the Linux Filesystem Hierarchy Standard
+     // Resources are set to the 'Architecture-independent (shared) data', typically /usr/share or /usr/local/share
+     boost::filesystem::path path_resources = SLIC3R_FHS_RESOURCES;
++    // A relocated install (tarball in /opt, AppImage, custom prefix, ...) keeps
++    // the same layout but not the compiled-in prefix, so fall back to paths
++    // derived from the executable when the configured data directory is absent.
++    {
++        boost::system::error_code ec_res;
++        if (!boost::filesystem::is_directory(path_resources, ec_res)) {
++            const boost::filesystem::path exe_dir = path_to_binary.parent_path();
++            const boost::filesystem::path candidates[] = {
++                exe_dir / "resources",                      // <dir>/FlsunSlicer + <dir>/resources
++                exe_dir / ".." / "share" / "FlsunSlicer",   // <prefix>/bin + <prefix>/share/FlsunSlicer
++                exe_dir / ".." / "resources"                // <dir>/bin/FlsunSlicer + <dir>/resources
++            };
++            for (const boost::filesystem::path &candidate : candidates) {
++                boost::system::error_code ec;
++                if (boost::filesystem::is_directory(candidate / "profiles", ec)) {
++                    path_resources = boost::filesystem::weakly_canonical(candidate, ec);
++                    BOOST_LOG_TRIVIAL(info) << "Resources not found in " << SLIC3R_FHS_RESOURCES
++                                            << ", using relocated install: " << path_resources.string();
++                    break;
++                }
++            }
++        }
++    }
+ #else
+     // The application is packed in the .tar.bz archive (or in AppImage) as 'bin/slic3r',
+     // The resources are packed to 'resources'
+diff --git a/src/libslic3r/Format/STEP.cpp b/src/libslic3r/Format/STEP.cpp
+index d9f57e3..4a71162 100644
+--- a/src/libslic3r/Format/STEP.cpp
++++ b/src/libslic3r/Format/STEP.cpp
+@@ -15,6 +15,8 @@
+ 
+ #include <string>
+ #include <functional>
++#include <cstdlib>
++#include <vector>
+ 
+ #ifdef _WIN32
+     #include<windows.h>
+@@ -61,14 +63,39 @@ LoadStepFn get_load_step_fn()
+ #elif __APPLE__
+         load_step_fn = &load_step_internal;
+ #else
+-        libpath /= "OCCTWrapper.so";
++        // The plugin may live next to the executable (portable/tarball install),
++        // in a sibling lib directory (relocatable prefix install), in the
++        // directory configured at build time (FHS package) or in the dynamic
++        // loader search path (LD_LIBRARY_PATH / ldconfig). They are tried in
++        // that order so the same binary adapts to a different install layout.
++        const boost::filesystem::path exe_dir = libpath;
++        std::vector<boost::filesystem::path> candidates;
++        if (const char *env_dir = std::getenv("FLSUNSLICER_OCCT_WRAPPER_DIR"); env_dir && *env_dir)
++            candidates.emplace_back(boost::filesystem::path(env_dir) / "OCCTWrapper.so");
++        candidates.emplace_back(exe_dir / "OCCTWrapper.so");
++        candidates.emplace_back(exe_dir / ".." / "lib" / "FlsunSlicer" / "OCCTWrapper.so");
+ #ifdef SLIC3R_OCCT_WRAPPER_DIR
+-        // FHS installs put the plugin in the architecture dependent library
+-        // directory instead of next to the executable.
+-        if (!boost::filesystem::exists(libpath))
+-            libpath = boost::filesystem::path(SLIC3R_OCCT_WRAPPER_DIR) / "OCCTWrapper.so";
++        candidates.emplace_back(boost::filesystem::path(SLIC3R_OCCT_WRAPPER_DIR) / "OCCTWrapper.so");
+ #endif
+-        void *plugin_ptr = dlopen(libpath.c_str(), RTLD_NOW | RTLD_GLOBAL);
++        candidates.emplace_back("OCCTWrapper.so");
++
++        void *plugin_ptr = nullptr;
++        std::string tried;
++        for (const boost::filesystem::path &candidate : candidates) {
++            boost::system::error_code ec;
++            const boost::filesystem::path normalized = boost::filesystem::weakly_canonical(candidate, ec);
++            const std::string path_str = ec ? candidate.string() : normalized.string();
++            tried += "\n  " + path_str;
++            // A bare file name is resolved by the dynamic loader itself, any
++            // other candidate has to exist before it is worth a dlopen().
++            if (candidate.has_parent_path() && !boost::filesystem::exists(candidate, ec))
++                continue;
++            plugin_ptr = dlopen(path_str.c_str(), RTLD_NOW | RTLD_GLOBAL);
++            if (plugin_ptr) {
++                BOOST_LOG_TRIVIAL(info) << "OCCTWrapper plugin loaded from " << path_str;
++                break;
++            }
++        }
+ 
+         if (plugin_ptr) {
+             load_step_fn = reinterpret_cast<LoadStepFn>(dlsym(plugin_ptr, fn_name));
+@@ -78,7 +105,7 @@ LoadStepFn get_load_step_fn()
+                                            + "\n\n" + dlerror());
+             }
+         } else {
+-            throw Slic3r::RuntimeError(std::string("Cannot load OCCTWrapper.so:\n\n") + dlerror());
++            throw Slic3r::RuntimeError("Cannot load OCCTWrapper.so, tried:" + tried);
+         }
+ #endif
+     }

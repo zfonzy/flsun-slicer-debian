@@ -1,3 +1,15 @@
+flsunslicer (2.0.6-5) unstable; urgency=medium
+
+  * Printer panel: add a refresh button.
+    - New button next to "Add printer" in the printer list, plus the
+      placeholder page ("No printer selected") is now clickable.
+    - It probes every configured printer with a short HTTP GET
+      (http://<ip>/server/info, then :7125/server/info), reloads the web
+      panel of the printers that answer, and reports how many are reachable
+      in a status line.
+
+ -- zfonzy <174057958+zfonzy@users.noreply.github.com>  Sat, 26 Dec 2026 21:40:00 +0100
+
 flsunslicer (2.0.6-4) unstable; urgency=medium
 
   * Single-package distribution: the package now also ships the FLSUN T1 Max

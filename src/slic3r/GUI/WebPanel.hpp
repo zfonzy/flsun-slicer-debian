@@ -103,10 +103,15 @@ public:
     void onItemRightButton(wxMouseEvent &event);
     //右键菜单
     void onMenuItem(wxCommandEvent &event);
+    //刷新按钮：重新探测已配置的打印机并重新加载对应页面
+    void onRefreshButton(wxMouseEvent &event);
+    void refresh_printers();
     std::map<wxString, wxString> m_name_and_ip;
 
 protected:
     void update();
+    bool probe_printer(const wxString &ip, wxString *hostname);
+    void set_refresh_status(const wxString &text);
 
 protected:
     wxSimplebook *      m_webManager;
@@ -119,6 +124,9 @@ protected:
 
     wxPanel * m_item_panel; //左侧列表区域
     ScalableButton *m_add_button;
+    ScalableButton *m_refresh_button { nullptr };
+    wxStaticText *  m_refresh_status { nullptr };
+    bool            m_refreshing { false };
     wxPanel *       init_panel;
     int       m_select_button; //鼠标单击的按钮 id
     wxColor         m_select_color;

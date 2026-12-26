@@ -14,6 +14,32 @@ namespace {
 // When the printer web panel fails to load, wait before trying again
 // instead of giving up on the WebKit error page.
 constexpr int kRetryDelayMs = 5 * 60 * 1000;
+
+// Minimal blocking GET used to check whether a printer answers. Kept short so
+// that the refresh button never freezes the UI for long.
+bool http_get(const std::string &url, std::string &body, long timeout_ms = 2500)
+{
+    CURL *curl = curl_easy_init();
+    if (curl == nullptr)
+        return false;
+    body.clear();
+    curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
+    curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT_MS, 1500L);
+    curl_easy_setopt(curl, CURLOPT_TIMEOUT_MS, timeout_ms);
+    curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
+    curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
+    curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION,
+                     +[](char *ptr, size_t size, size_t nmemb, void *userdata) -> size_t {
+                         static_cast<std::string *>(userdata)->append(ptr, size * nmemb);
+                         return size * nmemb;
+                     });
+    curl_easy_setopt(curl, CURLOPT_WRITEDATA, &body);
+    const CURLcode res = curl_easy_perform(curl);
+    long         code  = 0;
+    curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &code);
+    curl_easy_cleanup(curl);
+    return res == CURLE_OK && code >= 200 && code < 400;
+}
 }
 
 WebPanel::WebPanel(wxWindow *parent, wxWindowID winid, const wxString &url)
@@ -147,7 +173,19 @@ WebPage::WebPage(wxWindow *parent, wxWindowID winid) : wxPanel(parent, winid), m
                                       wxBU_EXACTFIT | wxNO_BORDER);
 
     //m_add_button->SetMinSize(wxSize(30, 30));
-    item_sizer->Add(m_add_button, 0, wxEXPAND);
+    auto top_sizer = new wxBoxSizer(wxHORIZONTAL);
+    top_sizer->Add(m_add_button, 0, wxALIGN_CENTER_VERTICAL);
+    m_refresh_button = new ScalableButton(m_item_panel, ++itemID, "refresh_btn", _L("Refresh printers"), wxDefaultSize,
+                                          wxDefaultPosition, wxBU_EXACTFIT | wxNO_BORDER);
+    m_refresh_button->SetBackgroundColour(wxColor(255, 255, 255));
+    m_refresh_button->SetToolTip(_L("Reconnect the configured printers"));
+    m_refresh_button->Bind(wxEVT_LEFT_DOWN, &WebPage::onRefreshButton, this);
+    top_sizer->Add(m_refresh_button, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, 6);
+    item_sizer->Add(top_sizer, 0, wxEXPAND);
+
+    m_refresh_status = new wxStaticText(m_item_panel, wxID_ANY, wxEmptyString);
+    m_refresh_status->SetForegroundColour(wxColor(90, 90, 90));
+    item_sizer->Add(m_refresh_status, 0, wxEXPAND | wxALL, 6);
     m_add_button->Bind(wxEVT_LEFT_DOWN, &WebPage::onAddButton, this);
     m_add_button->SetBackgroundColour(wxColor(255,255,255));
     m_add_button->Bind(wxEVT_ENTER_WINDOW, [=](wxMouseEvent &event) 
@@ -363,11 +401,97 @@ void WebPage::CreateRefenshPage()
 
     ScalableButton *refresh_bmp = new ScalableButton(init_panel, ++itemID, "refresh_btn", _("No printer selected"), wxDefaultSize,
                                                      wxDefaultPosition, wxBU_EXACTFIT | wxNO_BORDER);
-    refresh_bmp->Enable(false);
+    // Clicking the placeholder must retry the connection / the printer scan.
+    refresh_bmp->Enable(true);
+    refresh_bmp->SetToolTip(_L("Search again for the configured printers"));
+    refresh_bmp->Bind(wxEVT_LEFT_DOWN, &WebPage::onRefreshButton, this);
     refresh_bmp->SetBackgroundColour(wxColor(240, 240, 240));
     wxBoxSizer *refre_sizer = new wxBoxSizer(wxHORIZONTAL);
     init_panel->SetSizer(refre_sizer);
     refre_sizer->Add(refresh_bmp, 1, wxALIGN_CENTER_VERTICAL);
+}
+
+// Returns true when the host answers like a Moonraker/Klipper printer.
+bool WebPage::probe_printer(const wxString &ip, wxString *hostname)
+{
+    const std::string host = ip.ToStdString();
+    const char *urls[]     = { "/server/info", ":7125/server/info" };
+    for (const char *suffix : urls) {
+        std::string body;
+        if (!http_get("http://" + host + suffix, body))
+            continue;
+        // Moonraker answers with {"result": {"klippy_state": ...}}
+        if (body.find("klippy_state") == std::string::npos)
+            continue;
+        if (hostname != nullptr) {
+            const std::string key = "\"hostname\":";
+            const size_t      pos = body.find(key);
+            if (pos != std::string::npos) {
+                const size_t first = body.find('"', pos + key.size());
+                const size_t last  = first == std::string::npos ? first : body.find('"', first + 1);
+                if (first != std::string::npos && last != std::string::npos)
+                    *hostname = wxString::FromUTF8(body.substr(first + 1, last - first - 1).c_str());
+            }
+        }
+        return true;
+    }
+    return false;
+}
+
+void WebPage::set_refresh_status(const wxString &text)
+{
+    if (m_refresh_status != nullptr) {
+        m_refresh_status->SetLabelText(text);
+        m_item_panel->Layout();
+    }
+}
+
+void WebPage::refresh_printers()
+{
+    if (m_refreshing)
+        return;
+    m_refreshing = true;
+    if (m_refresh_button != nullptr)
+        m_refresh_button->Enable(false);
+    set_refresh_status(_L("Searching for the printers..."));
+    wxBusyCursor busy;
+
+    int     reachable = 0;
+    int     total     = 0;
+    wxString reachable_names;
+    for (const auto &entry : m_name_and_ip) {
+        ++total;
+        wxString hostname;
+        if (!probe_printer(entry.second, &hostname))
+            continue;
+        ++reachable;
+        if (!reachable_names.empty())
+            reachable_names += ", ";
+        reachable_names += hostname.empty() ? entry.first : hostname;
+        // The page may be showing a stale error page: reload it.
+        for (auto &page : m_page_map) {
+            auto *panel = dynamic_cast<WebPanel *>(page.second);
+            if (panel != nullptr && panel->getURL().Contains(entry.second))
+                panel->reLoad();
+        }
+    }
+
+    if (m_refresh_button != nullptr)
+        m_refresh_button->Enable(true);
+    m_refreshing = false;
+
+    if (total == 0)
+        set_refresh_status(_L("No printer configured"));
+    else if (reachable == 0)
+        set_refresh_status(wxString::Format(_L("0/%1% printer(s) reachable"), total));
+    else
+        set_refresh_status(wxString::Format(_L("%1%/%2% printer(s) reachable: %3%"), reachable, total, reachable_names));
+}
+
+void WebPage::onRefreshButton(wxMouseEvent &event)
+{
+    event.Skip();
+    refresh_printers();
 }
 
 
